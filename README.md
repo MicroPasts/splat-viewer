@@ -449,7 +449,7 @@ Check that the parent element has an explicit height and is not clipped by an an
 | `[` / `]` | Previous / next viewpoint |
 | `Esc` | Close the telemetry drawer |
 
-Shortcuts are ignored while a text field or dropdown has focus, or while the paradata dialog is open.
+Click the viewport or tab into the viewer to use shortcuts. Only the viewer with keyboard focus responds. Shortcuts are ignored while editing text, using a form field, or viewing the paradata dialog.
 
 ---
 

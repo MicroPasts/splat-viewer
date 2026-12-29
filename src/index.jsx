@@ -280,38 +280,36 @@ export default function SplatViewer({
 
     const toggleFullscreen = useCallback(() => {
         if (!wrapperRef.current) return;
-        if (!document.fullscreenElement) {
-            wrapperRef.current.requestFullscreen().catch((err) => console.error(err));
-        } else {
+        if (document.fullscreenElement === wrapperRef.current) {
             document.exitFullscreen().catch((err) => console.error(err));
+        } else {
+            wrapperRef.current.requestFullscreen().catch((err) => console.error(err));
         }
     }, []);
 
     useEffect(() => {
-        const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+        const onFsChange = () => setIsFullscreen(document.fullscreenElement === wrapperRef.current);
         document.addEventListener('fullscreenchange', onFsChange);
         return () => document.removeEventListener('fullscreenchange', onFsChange);
     }, []);
 
-    useEffect(() => {
-        const onKeyDown = (e) => {
-            if (paradataOpen) return;
-            const tag = e.target?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
-            if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const handleKeyDown = (e) => {
+        if (paradataOpen || e.defaultPrevented || e.nativeEvent.isComposing) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        // Ignore events bubbling through React from a portal or nested viewer.
+        if (e.target.closest('.sv-root') !== e.currentTarget) return;
+        const tag = e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
 
-            if (e.key === 'f' || e.key === 'F') setCameraView('iso');
-            else if (e.key === 'g' || e.key === 'G') setShowGrid((p) => !p);
-            else if (e.key === 'b' || e.key === 'B') setShowBounds((p) => !p);
-            else if (e.key === 'r' || e.key === 'R') setAutoRotate((p) => !p);
-            else if (e.key === 'i' || e.key === 'I') setTelemetryOpen((p) => !p);
-            else if (e.key === 'Escape') setTelemetryOpen(false);
-            else if (e.key === '[') handleStepViewpoint(-1);
-            else if (e.key === ']') handleStepViewpoint(1);
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [paradataOpen, setCameraView, handleStepViewpoint]);
+        if (e.key === 'f' || e.key === 'F') setCameraView('iso');
+        else if (e.key === 'g' || e.key === 'G') setShowGrid((p) => !p);
+        else if (e.key === 'b' || e.key === 'B') setShowBounds((p) => !p);
+        else if (e.key === 'r' || e.key === 'R') setAutoRotate((p) => !p);
+        else if (e.key === 'i' || e.key === 'I') setTelemetryOpen((p) => !p);
+        else if (e.key === 'Escape') setTelemetryOpen(false);
+        else if (e.key === '[') handleStepViewpoint(-1);
+        else if (e.key === ']') handleStepViewpoint(1);
+    };
 
     useEffect(() => {
         const container = mountRef.current;
@@ -565,6 +563,7 @@ export default function SplatViewer({
     return (
         <div
             ref={wrapperRef}
+            onKeyDown={handleKeyDown}
             onDragOver={
                 enableLocalFiles
                     ? (e) => {
@@ -600,7 +599,7 @@ export default function SplatViewer({
                 role="application"
                 tabIndex={0}
                 aria-label="Interactive 3D Gaussian splat viewport"
-                className="w-full h-full focus:outline-hidden cursor-grab active:cursor-grabbing"
+                className="w-full h-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-500 cursor-grab active:cursor-grabbing"
             />
 
             {enableLocalFiles && (
